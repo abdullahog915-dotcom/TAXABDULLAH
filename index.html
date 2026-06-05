@@ -429,12 +429,42 @@ body {
 
 /* ══ PRINT ══ */
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm 8mm 10mm;
+  }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .app-bar, .form-panel, .preview-label, .preview-toggle-btn, .mobile-fab { display: none !important; }
   .workspace { display: block; margin-top: 0; height: auto; }
-  .preview-panel { background: white; padding: 0; }
+  .preview-panel { background: white !important; padding: 0 !important; display: block !important; }
   .preview-content { display: block !important; }
-  #invoice-preview { max-width: 100%; box-shadow: none; border: none; font-size: 10px; }
-  .inv-company { font-size: 17px; }
+  #invoice-preview {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    font-size: 11px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    page-break-inside: avoid;
+  }
+  .inv-company { font-size: 20px !important; }
+  .inv-type { font-size: 13px !important; }
+  .inv-address { font-size: 8.5px !important; }
+  .inv-meta { font-size: 9px !important; }
+  .inv-meta-cell { font-size: 9px !important; padding: 4px 6px !important; }
+  .inv-party-body { font-size: 9px !important; }
+  .inv-party-header { font-size: 9.5px !important; padding: 3px !important; }
+  .inv-items-table { font-size: 9px !important; }
+  .inv-items-table th { font-size: 8.5px !important; padding: 4px 4px !important; }
+  .inv-items-table td { padding: 3px 4px !important; font-size: 9px !important; }
+  .inv-bank { font-size: 8.5px !important; line-height: 2 !important; }
+  .inv-tax-row { font-size: 9px !important; padding: 2.5px 0 !important; }
+  .inv-tax-row.grand-row { font-size: 10px !important; }
+  .inv-footer { font-size: 8px !important; }
+  .inv-top-bar { font-size: 8.5px !important; }
+  .inv-gstin { font-size: 9px !important; }
+  .inv-sig-space { height: 35px !important; }
 }
 
 /* scrollbar */
@@ -532,6 +562,14 @@ body {
             <select id="inv_rc" oninput="renderPreview()">
               <option value="N">N</option>
               <option value="Y">Y</option>
+            </select>
+          </div>
+          <div class="field full"><label>Copy Type</label>
+            <select id="copy_type" oninput="renderPreview()" style="font-weight:600;">
+              <option value="Original">Original (White)</option>
+              <option value="Duplicate">Duplicate (Pink)</option>
+              <option value="Triplicate">Triplicate (Yellow)</option>
+              <option value="Quadruplicate">Quadruplicate (Blue)</option>
             </select>
           </div>
         </div>
@@ -872,8 +910,13 @@ function numToWords(n) {
 function renderPreview() {
   const t = calcTotals();
   const inv = document.getElementById('invoice-preview');
-  const invDate = gv('inv_date') ? new Date(gv('inv_date')).toLocaleDateString('en-IN') : '';
-  const dosDate = gv('inv_dos') ? new Date(gv('inv_dos')).toLocaleDateString('en-IN') : '';
+  function fmtDate(val) {
+    if (!val) return '';
+    const [y,m,d] = val.split('-');
+    return d+'/'+m+'/'+y;
+  }
+  const invDate = fmtDate(gv('inv_date'));
+  const dosDate = fmtDate(gv('inv_dos'));
 
   let itemsHTML = '', rowTotal = 0;
   rows.forEach((r,i) => {
@@ -889,13 +932,14 @@ function renderPreview() {
       <td class="nr">${fmtNum(amt)}</td>
     </tr>`;
   });
-  for(let i=rows.length;i<8;i++) itemsHTML+=`<tr style="height:13px"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+  const minRows = Math.max(12, rows.length);
+  for(let i=rows.length;i<minRows;i++) itemsHTML+=`<tr style="height:16px"><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
   itemsHTML+=`<tr class="total-row"><td colspan="6" style="text-align:right;padding-right:5px;">Total</td><td class="nr">${fmtNum(rowTotal)}</td></tr>`;
 
   inv.innerHTML = `
     <div class="inv-top-bar">
       <span class="inv-gstin">GSTIN : ${gv('s_gstin')}</span>
-      <span>Original-White / Duplicate-Pink / Triplicate-Yellow</span>
+      <span style="font-weight:700;">${(()=>{const v=gv('copy_type');const colors={'Original':'#fff','Duplicate':'#ffb3c6','Triplicate':'#fffacd','Quadruplicate':'#b3d9ff'};return '<span style=\'background:'+( colors[v]||'#eee')+';padding:1px 5px;border-radius:3px;font-size:7px;font-weight:700;border:0.5px solid #999;\'>'+v.toUpperCase()+' COPY</span>';})()}</span>
     </div>
     <div class="inv-top-bar" style="justify-content:flex-end;margin-bottom:3px;"><span>Mob.: ${gv('s_mobile')}</span></div>
     <div class="inv-type">TAX INVOICE</div>
